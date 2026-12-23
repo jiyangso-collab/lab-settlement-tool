@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>시험분석 정산·성적서 관리 도구</title>
+<style>
+  :root {
+    --bg: #f6f8fb;
+    --surface: #ffffff;
+    --surface-2: #f0f4f8;
+    --border: #dfe5ee;
+    --text: #111827;
+    --muted: #5b6675;
+    --accent: #0f766e;
+    --accent-soft: #ccfbf1;
+    --accent-text: #0b5f58;
+    --warn: #b45309;
+    --warn-soft: #fef3c7;
+    --danger: #b91c1c;
+    --danger-soft: #fee2e2;
+    --ok-soft: #dcfce7;
+    --ok-text: #166534;
+    --navy: #0f172a;
+    --shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #273449;
+      --text: #f1f5f9;
+      --muted: #a3b1c4;
+      --accent: #2dd4bf;
+      --accent-soft: rgba(45, 212, 191, 0.14);
+      --accent-text: #5eead4;
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.15);
+      --danger: #fca5a5;
+      --danger-soft: rgba(220, 38, 38, 0.18);
+      --ok-soft: rgba(22, 163, 74, 0.2);
+      --ok-text: #86efac;
+      --navy: #020617;
+      --shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    padding-bottom: calc(32px + env(safe-area-inset-bottom));
+    -webkit-tap-highlight-color: transparent;
+  }
+  .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+  header {
+    background: var(--navy);
+    color: #fff;
+    padding: 18px 16px 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .hdr-inner { max-width: 1120px; margin: 0 auto; }
+  .hdr-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+  .sub { font-size: 12px; color: #94a3b8; margin-top: 3px; }
+  .badge-pill {
+    font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 999px;
+    background: rgba(45, 212, 191, 0.16); color: #5eead4; border: 1px solid rgba(45, 212, 191, 0.3);
+  }
+  .steps {
+    display: flex; gap: 6px; margin-top: 14px; overflow-x: auto; padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .steps::-webkit-scrollbar { display: none; }
+  .step-btn {
+    flex: 0 0 auto;
+    display: inline-flex; align-items: center; gap: 7px;
+    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.06);
+    color: #cbd5e1;
+    padding: 8px 13px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    min-height: 40px;
+    white-space: nowrap;
+  }
+  .step-btn .num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 20px; height: 20px; border-radius: 50%;
+    background: rgba(255,255,255,0.16); color: #fff; font-size: 11.5px; font-weight: 700;
+  }
+  .step-btn.active { background: #fff; color: #0f172a; border-color: #fff; }
+  .step-btn.active .num { background: var(--accent); color: #fff; }
+  .guide-bar {
+    max-width: 1120px; margin: 0 auto; padding: 8px 16px 0;
+  }
+  .guide {
+    font-size: 12.5px; color: var(--muted); background: var(--surface); border: 1px solid var(--border);
+    border-left: 3px solid var(--accent); border-radius: 0 10px 10px 0; padding: 8px 11px;
+  }
+  main { max-width: 1120px; margin: 0 auto; padding: 12px 14px 0; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  @media (max-width: 600px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+  .kpi {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 11px 12px; box-shadow: var(--shadow);
+  }
+  .kpi-label { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .kpi-val { font-size: 18px; font-weight: 700; margin-top: 3px; }
+  .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 14px; margin-bottom: 12px; box-shadow: var(--shadow);
+  }
+  .card-title { font-size: 15px; font-weight: 700; margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .card-step {
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  .card-step .n {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff;
+    font-size: 12px; font-weight: 700; flex: 0 0 auto;
+  }
+  .hint { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
+
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  label.fld { display: block; }
+  label.fld > span { display: block; font-size: 11.5px; color: var(--muted); font-weight: 600; margin-bottom: 3px; }
+  select, input[type="text"], input[type="date"], input[type="number"], input[type="datetime-local"], textarea {
+    background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 9px; padding: 8px 10px; font-size: 13.5px; font-family: inherit;
+    min-height: 40px; width: 100%;
+  }
+  select:focus, input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  input[type="file"] { font-size: 12.5px; color: var(--text); max-width: 100%; }
+  .filters input[type="text"] { flex: 1; min-width: 150px; width: auto; }
+
+  .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
+  .form-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @media (max-width: 680px) { .form-grid, .form-grid.three { grid-template-columns: 1fr; } }
+  .span-2 { grid-column: span 2; }
+  @media (max-width: 680px) { .span-2 { grid-column: auto; } }
+  .inline-row { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+  .inline-row > * { flex: 1 1 140px; }
+  .inline-row > .btn { flex: 0 0 auto; }
+
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 8px 9px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+  th { background: var(--surface-2); color: var(--muted); font-weight: 600; font-size: 11.5px; position: sticky; top: 0; }
+  td.num, th.num { text-align: right; }
+  tr:last-child td { border-bottom: none; }
+
+  table.samples input[type="text"], table.samples input[type="date"] {
+    min-height: 34px; padding: 4px 7px; font-size: 12.5px; width: 100%; min-width: 84px;
+  }
+  table.samples td { padding: 5px 6px; vertical-align: middle; }
+  table.samples td.act input { min-width: 80px; }
+  table.samples th { white-space: nowrap; }
+
+  .pill {
+    display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 600;
+  }
+  .pill-ok { background: var(--accent-soft); color: var(--accent-text); }
+  .pill-wait { background: var(--warn-soft); color: var(--warn); }
+  .pill-reg { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+  .pill-detect { background: var(--danger-soft); color: var(--danger); }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    background: var(--accent); color: #fff; border: none; border-radius: 10px;
+    padding: 9px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+    text-decoration: none; font-family: inherit; min-height: 42px;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.55; cursor: default; }
+  .btn-sec { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+  .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; min-height: 36px; }
+  .btn-danger { background: var(--danger-soft); color: var(--danger); border: 1px solid transparent; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  .status-line { font-size: 12.5px; color: var(--muted); margin-top: 8px; min-height: 18px; }
+  .status-line.ok { color: var(--ok-text); font-weight: 600; }
+  .status-line.err { color: var(--danger); font-weight: 600; }
+  .note-box {
+    background: var(--surface-2); border-radius: 10px; padding: 9px 11px; font-size: 12.5px;
+    color: var(--text); margin: 8px 0;
+  }
+  .note-box b { font-weight: 700; }
+  .note-box.muted { color: var(--muted); }
+
+  .branch-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  @media (max-width: 780px) { .branch-grid { grid-template-columns: 1fr; } }
+  .sec-divider { font-size: 15px; font-weight: 700; margin: 18px 0 10px; }
+
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+    display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 16px; width: 100%; max-width: 380px; box-shadow: 0 12px 32px rgba(0,0,0,0.25);
+  }
+  .form-row { margin-bottom: 10px; }
+  .form-row label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+  .form-row input, .form-row select { width: 100%; }
+  .hidden { display: none !important; }
+  details.sublt { margin-top: 10px; }
+  details.sublt summary {
+    cursor: pointer; font-size: 12.5px; color: var(--muted); font-weight: 600; min-height: 32px; display: flex; align-items: center;
+  }
+  .sample-summary { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+  .legend { font-size: 11.5px; color: var(--muted); margin-top: 6px; line-height: 1.55; }
+  .download-card { border: 1px solid var(--accent); }
+  @media (max-width: 480px) {
+    .btn-row .btn { flex: 1 1 100%; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hdr-inner">
+    <div class="hdr-top">
+      <div>
+        <h1>시험분석 정산·성적서 관리 도구</h1>
+        <div class="sub">시험분석센터 정산·성적서 관리 도구 · 실데이터 미포함(익명화 배포판)</div>
+      </div>
+      <span class="badge-pill">12/31 세금계산서 발행 예정</span>
+    </div>
+    <div class="steps" role="tablist">
+      <button class="step-btn" data-tab="intake" onclick="switchTab('intake', this)"><span class="num">1</span>시험접수·의뢰</button>
+      <button class="step-btn active" data-tab="status" onclick="switchTab('status', this)"><span class="num">2</span>측정현황·발송</button>
+      <button class="step-btn" data-tab="report" onclick="switchTab('report', this)"><span class="num">3</span>성적서 작성·출력</button>
+      <button class="step-btn" data-tab="billing" onclick="switchTab('billing', this)"><span class="num">4</span>월별 정산·거래명세서</button>
+    </div>
+  </div>
+</header>
+<div class="guide-bar">
+  <div class="guide" id="privacy-banner" style="font-weight:700;">🔒 실데이터 미포함 · 불러온 파일은 내 브라우저(localStorage)에만 저장됩니다</div>
+  <div class="guide" id="guide-text" style="margin-top:6px;"></div>
+</div>
+
+<main>
+  <!-- ① 시험접수·의뢰 -->
+  <section id="tab-intake" class="hidden">
+    <div class="card">
+      <div class="card-title">📄 시험의뢰서 접수 및 현황표 반영</div>
+      <p class="hint">
+        새 시험의뢰서 PDF를 첨부하거나 아래에 파일명을 기록한 뒤 반영 요청을 눌러 주세요.
+        (예: <b>T-00-001 ~ T-00-012</b>처럼 접수번호를 붙여 측정현황표에 반영합니다. 이 배포판은 예시 데이터만 들어 있으며, 실제 의뢰서 내용은 브라우저에만 저장됩니다.)
+      </p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
+        <input type="file" id="receipt-file" accept=".pdf,.xlsx,.xls,.jpg,.png" style="font-size:12.5px;">
+        <button class="btn btn-sm" onclick="recordReceipt()">접수 기록 남기기</button>
+        <a class="btn btn-sm btn-sec" href="prompt:방금 올린 시험의뢰서를 측정현황표에 반영해 줘">반영 요청</a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>접수일</th><th>파일명</th><th>상태</th></tr></thead>
+          <tbody id="receipt-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">✉️ 성적서 발송일 메일 자동 확인</div>
+      <p style="font-size:13px; margin:0 0 10px;">
+        현재 발신 메일이 아직 연결되지 않았어요. 메일을 연결하시면 보낸 편지함에서 성적서 발송일을 찾아 위 측정현황표에 자동으로 채워 드릴게요.
+      </p>
+      <a class="btn" href="prompt:성적서 발송일 확인용 회사 메일 연결해 줘">메일 연결하기</a>
+    </div>
+  </section>
+
+  <!-- ② 측정현황·발송 -->
+  <section id="tab-status">
+    <div class="kpi-grid" id="kpi-box"></div>
+    <div class="card">
+      <div class="card-title">
+        <span>측정현황 목록</span>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-sm btn-sec" id="btn-status-excel" onclick="downloadExcel()">📥 엑셀 다운로드</button>
+          <a class="btn btn-sm btn-sec" href="prompt:최신 측정현황 엑셀 파일 채팅으로 보내줘">💬 엑셀 받기</a>
+          <a class="btn btn-sm btn-sec" href="prompt:최신 단독 HTML 파일 채팅으로 보내줘">🌐 HTML 받기</a>
+          <button class="btn btn-sm" onclick="openAddModal()">+ 수기 추가</button>
+        </div>
+      </div>
+      <div class="filters">
+        <select id="f-month" onchange="renderStatus()">
+          <option value="2026-12" selected>2026년 12월</option>
+          <option value="2026-11">2026년 11월</option>
+          <option value="2026-10">2026년 10월</option>
+          <option value="2026-09">2026년 9월</option>
+          <option value="ALL">전체 기간</option>
+        </select>
+        <select id="f-region" onchange="renderStatus()">
+          <option value="ALL">전체 지사</option>
+          <option value="서울">서울</option>
+          <option value="영남">영남</option>
+          <option value="대전">대전</option>
+        </select>
+        <input type="text" id="f-q" placeholder="의뢰기관·성적서번호 검색" oninput="renderStatus()">
+      </div>
+      <p class="legend">행을 누르면 성적서 발송일·세금계산서 청구일을 수정할 수 있어요.</p>
+      <div class="table-wrap" style="margin-top:8px;">
+        <table>
+          <thead>
+            <tr>
+              <th>접수일</th>
+              <th>성적서번호</th>
+              <th>지사</th>
+              <th>의뢰기관</th>
+              <th class="num">누설</th>
+              <th class="num">액체</th>
+              <th class="num">폐필터</th>
+              <th>성적서 발송일</th>
+              <th>세금계산서</th>
+            </tr>
+          </thead>
+          <tbody id="status-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ③ 성적서 작성·출력 -->
+  <section id="tab-report" class="hidden">
+    <div class="note-box hidden" id="standalone-note">
+      📄 이 파일은 단독 HTML 사본이에요. ③ 성적서 작성·출력(RPT 분석 → 엑셀·PDF)과 엑셀 다운로드는 <b>미니앱</b>에서 할 수 있어요.
+      (여기서는 측정현황·정산·거래명세서 CSV는 그대로 볼 수 있어요.)
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="card-step"><span class="n">1</span>의뢰 정보</span></div>
+      <p class="hint">접수건을 고르면 기관·날짜가 자동으로 채워져요. 새 건이면 직접 입력하세요.</p>
+      <label class="fld" style="margin-bottom:10px;">
+        <span>접수건 불러오기 (측정현황에서 고르기)</span>
+        <select id="r-cert-pick" onchange="applyCertPick()">
+          <option value="">— 새 건 직접 입력 —</option>
+        </select>
+      </label>
+      <div class="form-grid three">
+        <label class="fld"><span>접수번호 (성적서번호)</span><input type="text" id="r-cert" placeholder="예: T-00-001" oninput="onMetaChange()"></label>
+        <label class="fld"><span>접수일자</span><input type="date" id="r-cert-date" oninput="onMetaChange()"></label>
+        <label class="fld"><span>성적서 발행일</span><input type="date" id="r-issue" oninput="onMetaChange()"></label>
+        <label class="fld span-2"><span>의뢰기관 (기관명)</span><input type="text" id="r-org" placeholder="예: ○○산업㈜-○○공장" oninput="onMetaChange()"></label>
+        <label class="fld"><span>시료명 대표표기</span><input type="text" id="r-sample-name" placeholder="비우면 첫 시료 채취장소(없으면 S/N)" oninput="onMetaChange()"></label>
+        <label class="fld span-2"><span>주소</span><input type="text" id="r-address" placeholder="예: ○○시 ○○구 ○○로 000" oninput="onMetaChange()"></label>
+        <label class="fld"><span>실무자</span><input type="text" id="r-staff" oninput="onMetaChange()"></label>
+        <label class="fld"><span>기술책임자</span><input type="text" id="r-tech" oninput="onMetaChange()"></label>
+        <label class="fld span-2"><span>규격명</span><input type="text" id="r-standard" oninput="onMetaChange()"></label>
+        <label class="fld span-2"><span>장비번호</span><input type="text" id="r-equipment" oninput="onMetaChange()"></label>
+      </div>
+      <details class="sublt">
+        <summary>세부 항목 (보통 그대로 두어도 돼요) ▾</summary>
+        <div class="form-grid three" style="margin-top:6px;">
+          <label class="fld"><span>전처리방법</span><input type="text" id="r-prep" oninput="onMetaChange()"></label>
+          <label class="fld"><span>시료형태</span><input type="text" id="r-form" oninput="onMetaChange()"></label>
+          <label class="fld"><span>시험목적</span><input type="text" id="r-purpose" oninput="onMetaChange()"></label>
+          <label class="fld"><span>Geometry</span><input type="text" id="r-geom" oninput="onMetaChange()"></label>
+          <label class="fld"><span>단위</span><input type="text" id="r-unit" oninput="onMetaChange()"></label>
+        </div>
+      </details>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="card-step"><span class="n">2</span>RPT 파일 올리기 → 시료 결과</span></div>
+      <p class="hint">RPT 파일을 통째로 올리면 <b>S/N·모델·핵종·Activity·MDA·불검출 판정</b>이 자동 계산돼요. 여러 개를 한 번에 고를 수 있어요.</p>
+      <input type="file" id="rpt-files" accept=".RPT,.rpt" multiple onchange="handleRptFiles(this)">
+      <div class="status-line" id="rpt-status"></div>
+      <div class="sample-summary" id="rpt-summary"></div>
+      <div class="table-wrap" id="rpt-table-wrap" style="margin-top:8px;">
+        <table class="samples">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>시료번호</th>
+              <th>S/N</th>
+              <th>모델</th>
+              <th>핵종</th>
+              <th>샘플링일</th>
+              <th>채취장소 (직접 입력)</th>
+              <th class="num">Activity (Bq)</th>
+              <th class="num">불확도 k=2</th>
+              <th class="num">MDA (Bq)</th>
+              <th>판정</th>
+              <th>측정일시</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="rpt-tbody"></tbody>
+        </table>
+      </div>
+      <p class="legend" id="rpt-empty">아직 시료가 없어요. 위에서 RPT 파일을 골라 주세요. (예: 감마누설검사 RPT는 한 시료에 1개 파일)</p>
+      <p class="legend">· 200 Bq 미만은 Activity <b>불검출</b>, 불확도 <b>-</b>로 적고 MDA는 유효숫자 2자리로 반올림해요.<br>· 200 Bq 이상이면 Activity와 k=2 확장불확도(2σ)를 유효숫자 2자리로 적어요.<br>· 채취장소는 RPT에 없어서 시험의뢰서를 보고 직접 적어 주세요. 칸을 누르면 바로 고칠 수 있어요.</p>
+
+      <div class="note-box" style="margin-top:12px;">
+        <div class="inline-row">
+          <label class="fld"><span>LB(전베타) 시료 수</span><input type="number" id="lb-count" min="0" max="99" value="0" oninput="onPeriodInput()"></label>
+          <label class="fld"><span>LB 측정 시작 일시</span><input type="datetime-local" id="lb-start" oninput="onPeriodInput()"></label>
+        </div>
+        <div class="legend">LB 시료가 같이 있으면 <b>1개당 1시간</b>으로 계산해 감마 측정기간과 합친 전체 기간을 시험기간으로 잡아요. LB 시료가 없으면 비워 두세요.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span class="card-step"><span class="n">3</span>시험기간 확인</span>
+        <button class="btn btn-sm btn-sec" onclick="recalcPeriod(true)">자동 계산으로 되돌리기</button>
+      </div>
+      <p class="hint">감마만 있으면 RPT의 측정 시작일~종료일이 시험기간이에요. LB가 있으면 LB 기간과 합쳐요.</p>
+      <div class="form-grid three">
+        <label class="fld"><span>시험기간 시작일</span><input type="date" id="r-start" oninput="onPeriodManual()"></label>
+        <label class="fld"><span>시험기간 종료일</span><input type="date" id="r-end" oninput="onPeriodManual()"></label>
+        <div></div>
+      </div>
+      <div class="note-box muted" id="r-period-note">RPT를 올리면 자동으로 계산돼요.</div>
+      <div class="status-line" id="r-period-mode"></div>
+    </div>
+
+    <div class="card download-card">
+      <div class="card-title"><span class="card-step"><span class="n">4</span>성적서 내려받기</span></div>
+      <div class="note-box" id="r-final-summary">아직 준비된 내용이 없어요. 위 1~3단계를 마쳐 주세요.</div>
+      <div class="btn-row">
+        <button class="btn" id="btn-xlsx" onclick="downloadReport('xlsx')">📥 성적서 엑셀 (.xlsx)</button>
+        <button class="btn" id="btn-pdf" onclick="downloadReport('pdf')">📥 성적서 PDF (.pdf)</button>
+        <a class="btn btn-sec" href="prompt:③ 성적서 작성 화면에서 만든 시험성적서 엑셀·PDF 파일 채팅으로 보내줘">💬 채팅으로 받기</a>
+      </div>
+      <div class="status-line" id="r-actions-status"></div>
+      <p class="legend">· 버튼을 누르면 파일이 바로 만들어져 휴대폰 저장/공유 창으로 내려받아져요. (PC 브라우저에서는 다운로드 폴더에 저장)<br>· PDF는 A4 2쪽(표지 + 시험결과)으로, 원본 양식 그대로 차트·서명·직인·QR까지 들어갑니다. 변환에 몇 초 걸려요.<br>· 다운로드가 안 되면 <b>채팅으로 받기</b>를 눌러 주세요.</p>
+    </div>
+  </section>
+
+  <!-- ④ 월별 정산·거래명세서 -->
+  <section id="tab-billing" class="hidden">
+    <div class="card">
+      <div class="card-title">단가 기준</div>
+      <div style="display:flex; gap:12px; flex-wrap:wrap; font-size:13px;">
+        <span class="pill pill-reg">필터페이퍼(누설점검): <b class="mono">18,000원</b></span>
+        <span class="pill pill-reg">액체(감마핵종): <b class="mono">150,000원</b></span>
+        <span class="pill pill-reg">폐필터(감마핵종): <b class="mono">150,000원</b></span>
+      </div>
+    </div>
+    <div id="settlement-tables"></div>
+
+    <div class="sec-divider">🧾 2026년 12월 31일자 거래명세서 (지사별)</div>
+    <div class="card">
+      <div class="card-title">
+        <span>지사별 거래명세서</span>
+        <span class="mono" style="font-size:13px; color:var(--accent-text); font-weight:700;" id="stmt-grand-total"></span>
+      </div>
+      <p style="font-size:12.5px; color:var(--muted); margin:0 0 10px;">
+        부가세 포함 금액입니다. 필요하실 때 지사별 엑셀·CSV를 바로 내려받거나 채팅으로 받으실 수 있어요.
+      </p>
+      <div style="margin-bottom:12px;">
+        <a class="btn btn-sm btn-sec" href="prompt:12월 거래명세서 3종 엑셀 채팅으로 보내줘">💬 3개 지사 거래명세서 모두 받기</a>
+      </div>
+      <div class="branch-grid" id="stmt-cards"></div>
+    </div>
+  </section>
+</main>
+
+<!-- 발송일/세금계산서 수정 모달 -->
+<div class="modal-bg" id="edit-modal">
+  <div class="modal">
+    <h3 style="margin:0 0 12px; font-size:15px;" id="edit-title">발송일 수정</h3>
+    <div class="form-row">
+      <label>성적서 발송일</label>
+      <input type="date" id="edit-sent">
+    </div>
+    <div class="form-row">
+      <label>세금계산서 청구일</label>
+      <input type="date" id="edit-tax">
+    </div>
+    <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px;">
+      <button class="btn btn-sec" onclick="closeModal('edit-modal')">취소</button>
+      <button class="btn" onclick="saveDates()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 수기 추가 모달 -->
+<div class="modal-bg" id="add-modal">
+  <div class="modal">
+    <h3 style="margin:0 0 12px; font-size:15px;">측정현황 수기 추가</h3>
+    <div class="form-row"><label>접수일자</label><input type="date" id="add-recv"></div>
+    <div class="form-row"><label>성적서번호 (예: T-00-001)</label><input type="text" id="add-cert"></div>
+    <div class="form-row"><label>의뢰기관</label><input type="text" id="add-org"></div>
+    <div class="form-row"><label>지사</label>
+      <select id="add-region"><option>대전</option><option>서울</option><option>영남</option></select>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+      <div class="form-row"><label>누설(베타)</label><input type="number" id="add-fpb" value="0" min="0"></div>
+      <div class="form-row"><label>누설(감마)</label><input type="number" id="add-fpg" value="0" min="0"></div>
+      <div class="form-row"><label>액체(감마)</label><input type="number" id="add-liqg" value="0" min="0"></div>
+    </div>
+    <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px;">
+      <button class="btn btn-sec" onclick="closeModal('add-modal')">취소</button>
+      <button class="btn" onclick="saveNewRecord()">추가</button>
+    </div>
+  </div>
+</div>
+
+<script>
+window.STANDALONE_DATA = true;
+window.initialData = {"rows": []};
+</script>
+<script>
+let DATA = window.initialData || { rows: [], receipts: [], prices: { fp: 18000, liq_gamma: 150000, flt_gamma: 150000 } };
+let editingCert = null;
+const IS_STANDALONE = !!window.STANDALONE_DATA;
+
+// 단독 HTML 사본에서도 발송일 메모·수기 추가가 기기에 저장되도록 하는 로컬 패치
+const LS_KEY = 'lab_settlement_local_v1';
+function loadLocalPatch() {
+  try { return JSON.parse(localStorage.getItem(LS_KEY) || '{}'); } catch (e) { return {}; }
+}
+function saveLocalPatch(patch) {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(patch)); } catch (e) {}
+}
+function applyLocalPatch(data) {
+  const p = loadLocalPatch();
+  if (p.dateUpdates) {
+    (data.rows || []).forEach(r => {
+      const u = p.dateUpdates[r.cert_no];
+      if (u) {
+        if (u.sent_date !== undefined) r.sent_date = u.sent_date;
+        if (u.tax_date !== undefined) r.tax_date = u.tax_date;
+      }
+    });
+  }
+  if (Array.isArray(p.addedRows) && p.addedRows.length) {
+    const existing = new Set((data.rows || []).map(r => r.cert_no));
+    p.addedRows.forEach(ar => {
+      if (!existing.has(ar.cert_no)) {
+        const u = (p.dateUpdates || {})[ar.cert_no];
+        if (u) {
+          if (u.sent_date !== undefined) ar.sent_date = u.sent_date;
+          if (u.tax_date !== undefined) ar.tax_date = u.tax_date;
+        }
+        data.rows.unshift(ar);
+      }
+    });
+  }
+  if (Array.isArray(p.addedReceipts) && p.addedReceipts.length) {
+    data.receipts = [...p.addedReceipts, ...(data.receipts || [])];
+  }
+  return data;
+}
+if (IS_STANDALONE && window.initialData) {
+  DATA = applyLocalPatch(JSON.parse(JSON.stringify(window.initialData)));
+}
+
+const TAB_GUIDE = {
+  intake: '① 시험의뢰서가 들어오면 여기에 기록하고, 반영을 요청하세요.',
+  status: '② 접수된 측정현황과 성적서 발송일을 한눈에 보고, 엑셀·단독 HTML로 받아요.',
+  report: '③ RPT 파일을 올리면 MDA·불검출 판정이 자동 계산되고, 성적서 엑셀(.xlsx)·PDF(.pdf)를 바로 받아요.',
+  billing: '④ 월별 집계 금액과 지사별 거래명세서를 만들고 내려받아요.'
+};
+
+function switchTab(id, btn) {
+  ['intake', 'status', 'report', 'billing'].forEach(t => {
+    const el = document.getElementById('tab-' + t);
+    if (el) el.classList.toggle('hidden', t !== id);
+  });
+  document.querySelectorAll('.step-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  else {
+    const b = document.querySelector('.step-btn[data-tab="' + id + '"]');
+    if (b) b.classList.add('active');
+  }
+  const g = document.getElementById('guide-text');
+  if (g) g.textContent = TAB_GUIDE[id] || '';
+  try { sessionStorage.setItem('lab_settlement_tab', id); } catch (e) {}
+  if (id === 'report') { refreshCertPick(); updateReportSummary(); }
+}
+
+function fmtWon(n) {
+  return Number(n || 0).toLocaleString('ko-KR') + '원';
+}
+
+function renderAll() {
+  renderStatus();
+  renderSettlement();
+  renderStatements();
+  renderReceipts();
+  refreshCertPick();
+  updateReportSummary();
+}
+
+/* ============ ② 측정현황 ============ */
+function renderStatus() {
+  const m = document.getElementById('f-month').value;
+  const reg = document.getElementById('f-region').value;
+  const q = document.getElementById('f-q').value.trim().toLowerCase();
+
+  const filtered = (DATA.rows || []).filter(r => {
+    if (m !== 'ALL' && !(r.received_date || '').startsWith(m)) return false;
+    if (reg !== 'ALL' && r.region !== reg) return false;
+    if (q && !(r.org.toLowerCase().includes(q) || r.cert_no.toLowerCase().includes(q))) return false;
+    return true;
+  });
+
+  const unsent = filtered.filter(r => !r.sent_date).length;
+  const totalAmt = filtered.reduce((s, r) => s + r.fp_total * 18000 + r.liq_gamma * 150000 + r.flt_gamma * 150000, 0);
+
+  document.getElementById('kpi-box').innerHTML = `
+    <div class="kpi"><div class="kpi-label">조회 건수</div><div class="kpi-val mono">${filtered.length}건</div><div class="kpi-sub">${m === 'ALL' ? '전체' : m}</div></div>
+    <div class="kpi"><div class="kpi-label">성적서 미발송</div><div class="kpi-val mono" style="color:${unsent ? 'var(--warn)' : 'var(--accent-text)'}">${unsent}건</div><div class="kpi-sub">발송일 미기재</div></div>
+    <div class="kpi"><div class="kpi-label">조회 기간 합계</div><div class="kpi-val mono">${fmtWon(totalAmt)}</div><div class="kpi-sub">부가세 포함</div></div>
+  `;
+
+  const tbody = document.getElementById('status-tbody');
+  tbody.innerHTML = filtered.map(r => `
+    <tr onclick="openEditModal('${r.cert_no}')" style="cursor:pointer;">
+      <td class="mono">${r.received_date}</td>
+      <td class="mono" style="font-weight:600;">${r.cert_no}</td>
+      <td><span class="pill pill-reg">${r.region}</span></td>
+      <td>${r.org}</td>
+      <td class="num mono">${r.fp_total || '-'}</td>
+      <td class="num mono">${r.liq_total || '-'}</td>
+      <td class="num mono">${r.flt_total || '-'}</td>
+      <td class="mono">${r.sent_date ? `<span class="pill pill-ok">${r.sent_date}</span>` : `<span class="pill pill-wait">미발송</span>`}</td>
+      <td class="mono">${r.tax_date || '-'}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:20px;">해당 조건의 내역이 없습니다.</td></tr>';
+}
+
+/* ============ ④ 월별 정산·거래명세서 ============ */
+function calcMonthSummary(ym) {
+  const mRows = (DATA.rows || []).filter(r => (r.received_date || '').startsWith(ym));
+  const res = { 서울: { fp: 0, liq: 0, flt: 0 }, 영남: { fp: 0, liq: 0, flt: 0 }, 대전: { fp: 0, liq: 0, flt: 0 } };
+  mRows.forEach(r => {
+    const b = res[r.region];
+    if (!b) return;
+    b.fp += r.fp_total;
+    b.liq += r.liq_gamma;
+    b.flt += r.flt_gamma;
+  });
+  return res;
+}
+
+function renderSettlement() {
+  const months = ['2026-12', '2026-11', '2026-10', '2026-09'];
+  const container = document.getElementById('settlement-tables');
+  container.innerHTML = months.map(ym => {
+    const s = calcMonthSummary(ym);
+    const branches = ['서울', '영남', '대전'];
+    let grand = 0;
+    const rowsHtml = branches.map(b => {
+      const d = s[b];
+      const fpAmt = d.fp * 18000;
+      const liqAmt = d.liq * 150000;
+      const fltAmt = d.flt * 150000;
+      const tot = fpAmt + liqAmt + fltAmt;
+      grand += tot;
+      return `<tr>
+        <td><b>${b}지사</b></td>
+        <td class="num mono">${d.fp}건 (${fmtWon(fpAmt)})</td>
+        <td class="num mono">${d.liq}건 (${fmtWon(liqAmt)})</td>
+        <td class="num mono">${d.flt}건 (${fmtWon(fltAmt)})</td>
+        <td class="num mono"><b>${fmtWon(tot)}</b></td>
+      </tr>`;
+    }).join('');
+    return `<div class="card">
+      <div class="card-title"><span>${ym} 월별 집계</span><span class="mono" style="color:var(--accent-text)">${fmtWon(grand)}</span></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>지사</th><th class="num">누설점검</th><th class="num">액체(감마)</th><th class="num">폐필터</th><th class="num">합계</th></tr></thead>
+        <tbody>${rowsHtml}</tbody>
+      </table></div>
+    </div>`;
+  }).join('');
+}
+
+function buildStatementData(branch) {
+  const dec = (DATA.rows || []).filter(r => (r.received_date || '').startsWith('2026-12') && r.region === branch);
+  const groups = { liq: {}, fp: {}, flt: {} };
+  dec.forEach(r => {
+    if (r.liq_gamma > 0) groups.liq[r.org] = (groups.liq[r.org] || 0) + r.liq_gamma;
+    if (r.fp_total > 0) groups.fp[r.org] = (groups.fp[r.org] || 0) + r.fp_total;
+    if (r.flt_gamma > 0) groups.flt[r.org] = (groups.flt[r.org] || 0) + r.flt_gamma;
+  });
+  const sumObj = o => Object.values(o).reduce((a, b) => a + b, 0);
+  const liqQty = sumObj(groups.liq), fpQty = sumObj(groups.fp), fltQty = sumObj(groups.flt);
+  const total = liqQty * 150000 + fpQty * 18000 + fltQty * 150000;
+  return { branch, groups, liqQty, fpQty, fltQty, total };
+}
+
+function downloadStatementCSV(branch) {
+  const st = buildStatementData(branch);
+  const lines = [
+    ['거래명세서', `주식회사 ○○ (${branch}지사) 귀중`, '일자', '2026-12-31'],
+    ['합계금액(VAT포함)', st.total],
+    [],
+    ['품목', '세부항목', '수량', '단가', '금액']
+  ];
+  if (st.liqQty > 0) {
+    lines.push([`${branch} 의뢰시료분석(12월)`, '감마핵종 (액체)', st.liqQty, 150000, st.liqQty * 150000]);
+    Object.entries(st.groups.liq).forEach(([o, c]) => lines.push(['', `- ${o}`, c, '', '']));
+  }
+  if (st.fpQty > 0) {
+    lines.push([`${branch} 의뢰시료분석(12월)`, '누설점검 (필터페이퍼)', st.fpQty, 18000, st.fpQty * 18000]);
+    Object.entries(st.groups.fp).forEach(([o, c]) => lines.push(['', `- ${o}`, c, '', '']));
+  }
+  if (st.fltQty > 0) {
+    lines.push([`${branch} 의뢰시료분석(12월)`, '폐필터 (감마핵종)', st.fltQty, 150000, st.fltQty * 150000]);
+    Object.entries(st.groups.flt).forEach(([o, c]) => lines.push(['', `- ${o}`, c, '', '']));
+  }
+  const csv = '\uFEFF' + lines.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const b64 = btoa(unescape(encodeURIComponent(csv)));
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8;base64,' + b64;
+  a.download = `거래명세서_261231_거래처(${branch}지사).csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+function renderStatements() {
+  const branches = ['서울', '영남', '대전'];
+  let grand = 0;
+  const html = branches.map(b => {
+    const st = buildStatementData(b);
+    grand += st.total;
+    const listSec = (title, obj, price) => {
+      const entries = Object.entries(obj);
+      if (!entries.length) return '';
+      const qty = entries.reduce((s, [, c]) => s + c, 0);
+      return `<div style="margin-top:8px;">
+        <div style="font-size:12.5px; font-weight:700; display:flex; justify-content:space-between;">
+          <span>${title} (${qty}건 × ${price.toLocaleString()})</span>
+          <span class="mono">${fmtWon(qty * price)}</span>
+        </div>
+        <div style="font-size:11.5px; color:var(--muted); margin-top:3px;">
+          ${entries.map(([o, c]) => `• ${o} (${c})`).join('<br>')}
+        </div>
+      </div>`;
+    };
+    return `<div class="card" style="margin-bottom:0;">
+      <div class="card-title">
+        <span>${b}지사</span>
+        <span class="mono" style="color:var(--accent-text)">${fmtWon(st.total)}</span>
+      </div>
+      <div style="font-size:11.5px; color:var(--muted);">발행예정일: 2026-12-31 (VAT 포함)</div>
+      ${listSec('감마핵종 (액체)', st.groups.liq, 150000)}
+      ${listSec('누설점검 (필터페이퍼)', st.groups.fp, 18000)}
+      ${listSec('폐필터 (감마핵종)', st.groups.flt, 150000)}
+      <div style="margin-top:12px; display:flex; gap:6px; flex-wrap:wrap;">
+        ${IS_STANDALONE ? '' : `<button class="btn btn-sm btn-sec" style="flex:1;" onclick="downloadStatementXlsx('${b}')">📥 엑셀 다운로드</button>`}
+        <button class="btn btn-sm btn-sec" style="flex:1;" onclick="downloadStatementCSV('${b}')">CSV</button>
+        <a class="btn btn-sm" style="flex:1; text-align:center; text-decoration:none;" href="prompt:12월 ${b}지사 거래명세서 엑셀 채팅으로 보내줘">💬 채팅으로 받기</a>
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById('stmt-cards').innerHTML = html;
+  document.getElementById('stmt-grand-total').textContent = '12월 총합 ' + fmtWon(grand);
+}
+
+/* ============ ① 의뢰서 접수 ============ */
+function renderReceipts() {
+  const tbody = document.getElementById('receipt-tbody');
+  tbody.innerHTML = (DATA.receipts || []).map(r => `
+    <tr>
+      <td class="mono">${r.uploaded_at}</td>
+      <td>${r.filename}</td>
+      <td><span class="pill pill-ok">${r.note}</span></td>
+    </tr>
+  `).join('');
+}
+
+/* ============ 모달 ============ */
+function openEditModal(certNo) {
+  editingCert = certNo;
+  const row = (DATA.rows || []).find(r => r.cert_no === certNo);
+  if (!row) return;
+  document.getElementById('edit-title').textContent = `${certNo} · ${row.org}`;
+  document.getElementById('edit-sent').value = row.sent_date || '';
+  document.getElementById('edit-tax').value = row.tax_date || '';
+  document.getElementById('edit-modal').classList.add('open');
+}
+
+function openAddModal() {
+  document.getElementById('add-recv').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('add-modal').classList.add('open');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+async function saveDates() {
+  const sent_date = document.getElementById('edit-sent').value;
+  const tax_date = document.getElementById('edit-tax').value;
+  if (IS_STANDALONE) {
+    const p = loadLocalPatch();
+    p.dateUpdates = p.dateUpdates || {};
+    p.dateUpdates[editingCert] = { sent_date, tax_date };
+    saveLocalPatch(p);
+    const row = DATA.rows.find(r => r.cert_no === editingCert);
+    if (row) { row.sent_date = sent_date; row.tax_date = tax_date; }
+    closeModal('edit-modal');
+    renderAll();
+    return;
+  }
+  await fetch('api/update-dates', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ cert_no: editingCert, sent_date, tax_date })
+  });
+  const row = DATA.rows.find(r => r.cert_no === editingCert);
+  if (row) { row.sent_date = sent_date; row.tax_date = tax_date; }
+  closeModal('edit-modal');
+  renderAll();
+}
+
+async function saveNewRecord() {
+  const payload = {
+    received_date: document.getElementById('add-recv').value,
+    cert_no: document.getElementById('add-cert').value.trim(),
+    sampling_date: '',
+    org: document.getElementById('add-org').value.trim(),
+    manager: '',
+    region: document.getElementById('add-region').value,
+    fp_alpha: 0,
+    fp_beta: Number(document.getElementById('add-fpb').value || 0),
+    fp_gamma: Number(document.getElementById('add-fpg').value || 0),
+    liq_beta: 0,
+    liq_gamma: Number(document.getElementById('add-liqg').value || 0),
+    flt_beta: 0,
+    flt_gamma: 0,
+    sent_date: '',
+    tax_date: ''
+  };
+  if (!payload.cert_no || !payload.org) return;
+  payload.fp_total = payload.fp_beta + payload.fp_gamma;
+  payload.liq_total = payload.liq_gamma;
+  payload.flt_total = 0;
+  if (IS_STANDALONE) {
+    const p = loadLocalPatch();
+    p.addedRows = (p.addedRows || []).filter(r => r.cert_no !== payload.cert_no);
+    p.addedRows.unshift(payload);
+    saveLocalPatch(p);
+    DATA.rows = [payload, ...(DATA.rows || []).filter(r => r.cert_no !== payload.cert_no)];
+    renderAll();
+    closeModal('add-modal');
+    return;
+  }
+  await fetch('api/add-record', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  await refreshFromBackend();
+  closeModal('add-modal');
+}
+
+async function recordReceipt() {
+  const inp = document.getElementById('receipt-file');
+  const file = inp.files && inp.files[0];
+  if (!file) return;
+  if (IS_STANDALONE) {
+    const rec = { filename: file.name, uploaded_at: new Date().toISOString().slice(0, 10), note: '로컬 저장됨' };
+    const p = loadLocalPatch();
+    p.addedReceipts = [rec, ...(p.addedReceipts || [])];
+    saveLocalPatch(p);
+    DATA.receipts = [rec, ...(DATA.receipts || [])];
+    inp.value = '';
+    renderAll();
+    return;
+  }
+  await fetch('api/log-receipt', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ filename: file.name, note: '접수 기록됨 (채팅 첨부 필요)' })
+  });
+  inp.value = '';
+  await refreshFromBackend();
+}
+
+/* ============ 다운로드 (기존) ============ */
+function triggerDataUrlDownload(dataUrl, filename) {
+  const a = document.createElement('a');
+  a.href = dataUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+async function downloadStatementXlsx(branch) {
+  if (IS_STANDALONE) { downloadStatementCSV(branch); return; }
+  const res = await fetch('api/export-statement-xlsx?branch=' + encodeURIComponent(branch));
+  if (!res.ok) return;
+  const data = await res.json();
+  if (!data.ok || !data.b64) return;
+  triggerDataUrlDownload('data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,' + data.b64,
+    data.filename || `거래명세서_261231_거래처(${branch}지사).xlsx`);
+}
+
+async function downloadExcel() {
+  if (IS_STANDALONE) {
+    const headers = ['접수일자','성적서번호','지사','의뢰기관','누설(베타)','누설(감마)','누설합계','액체(감마)','폐필터(감마)','발송일','세금계산서청구일'];
+    const lines = [headers];
+    (DATA.rows || []).forEach(r => {
+      lines.push([r.received_date, r.cert_no, r.region, r.org, r.fp_beta, r.fp_gamma, r.fp_total, r.liq_gamma, r.flt_gamma, r.sent_date || '', r.tax_date || '']);
+    });
+    const csv = '\uFEFF' + lines.map(r => r.map(v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`).join(',')).join('\n');
+    triggerDataUrlDownload('data:text/csv;charset=utf-8;base64,' + btoa(unescape(encodeURIComponent(csv))), '측정현황_로컬.csv');
+    return;
+  }
+  const res = await fetch('api/export-xlsx');
+  if (!res.ok) return;
+  const data = await res.json();
+  if (!data.ok || !data.b64) return;
+  triggerDataUrlDownload('data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,' + data.b64,
+    data.filename || '측정현황 및 정산.xlsx');
+}
+
+async function refreshFromBackend() {
+  if (IS_STANDALONE) return;
+  try {
+    const res = await fetch('api/load');
+    if (res.ok) { DATA = await res.json(); renderAll(); }
+  } catch (e) {}
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') refreshFromBackend();
+});
+
+/* =========================================================================
+   ③ 성적서 작성·출력
+   ========================================================================= */
+const REPORT_DEFAULTS = {
+  staff: '',
+  tech: '',
+  standard: '원자력안전위원회 고시 제 2017-045호, 방사선원의 누설점검에 관한 기술기준',
+  equipment: '감마핵종분석기, HPGe (S/N: 00000)',
+  prep: '직접측정',
+  form: 'Filter Paper',
+  purpose: '누설검사',
+  geom: 'Filter Paper',
+  unit: 'Bq'
+};
+const KNOWN_CERTS = {};
+const REPORT_MAX = 7;
+let R_SAMPLES = [];
+let R_PERIOD_AUTO = true;
+let R_BUILD_CACHE = { sig: '', job: '', cert: '' };
+let R_BUSY = false;
+
+function rv(id) { const el = document.getElementById(id); return el ? el.value.trim() : ''; }
+function rs(id, v) { const el = document.getElementById(id); if (el) el.value = v; }
+function todayStr() { return new Date().toISOString().slice(0, 10); }
+
+function initReportDefaults() {
+  rs('r-issue', todayStr());
+  rs('r-staff', REPORT_DEFAULTS.staff);
+  rs('r-tech', REPORT_DEFAULTS.tech);
+  rs('r-standard', REPORT_DEFAULTS.standard);
+  rs('r-equipment', REPORT_DEFAULTS.equipment);
+  rs('r-prep', REPORT_DEFAULTS.prep);
+  rs('r-form', REPORT_DEFAULTS.form);
+  rs('r-purpose', REPORT_DEFAULTS.purpose);
+  rs('r-geom', REPORT_DEFAULTS.geom);
+  rs('r-unit', REPORT_DEFAULTS.unit);
+}
+
+function refreshCertPick() {
+  const sel = document.getElementById('r-cert-pick');
+  if (!sel) return;
+  const cur = sel.value;
+  const rows = (DATA.rows || []).slice().sort((a, b) => (b.received_date || '').localeCompare(a.received_date || '') || (b.cert_no || '').localeCompare(a.cert_no || ''));
+  const opts = ['<option value="">— 새 건 직접 입력 —</option>'].concat(rows.map(r =>
+    `<option value="${r.cert_no}">${r.cert_no} · ${escapeHtml(r.org)} (${r.received_date || ''})</option>`
+  )).join('');
+  sel.innerHTML = opts;
+  if (cur) sel.value = cur;
+}
+
+function escapeHtml(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function applyCertPick(silentAuto) {
+  const cert = rv('r-cert-pick');
+  if (!cert) { return; }
+  const row = (DATA.rows || []).find(r => r.cert_no === cert);
+  if (!row) return;
+  const known = KNOWN_CERTS[cert] || {};
+  rs('r-cert', row.cert_no);
+  rs('r-cert-date', row.received_date || '');
+  rs('r-org', known.org || row.org || '');
+  rs('r-address', known.address || '');
+  if (!rv('r-issue')) rs('r-issue', todayStr());
+  // 샘플링일이 비어 있는 시료는 접수건의 샘플링일로 채운다.
+  let filled = false;
+  R_SAMPLES.forEach(s => {
+    if (!s.taken_on && row.sampling_date) { s.taken_on = row.sampling_date; filled = true; }
+  });
+  if (filled) renderSamples();
+  recalcPeriod(true);
+  updateReportSummary();
+}
+
+function onMetaChange() {
+  const cert = rv('r-cert');
+  if (cert && KNOWN_CERTS[cert] && !rv('r-address')) rs('r-address', KNOWN_CERTS[cert].address);
+  updateReportSummary();
+}
+
+function readFileB64(file) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => {
+      const s = String(fr.result || '');
+      const i = s.indexOf(',');
+      resolve(i >= 0 ? s.slice(i + 1) : s);
+    };
+    fr.onerror = () => reject(new Error('파일을 읽지 못했어요: ' + file.name));
+    fr.readAsDataURL(file);
+  });
+}
+
+async function handleRptFiles(input) {
+  const files = Array.from(input.files || []);
+  if (!files.length) return;
+  const st = document.getElementById('rpt-status');
+  st.className = 'status-line';
+  st.textContent = `RPT ${files.length}개 읽는 중…`;
+
+  const batches = [];
+  let cur = [], curLen = 0;
+  for (const f of files) {
+    let b64;
+    try { b64 = await readFileB64(f); } catch (e) { continue; }
+    if (curLen + b64.length > 105000 && cur.length) { batches.push(cur); cur = []; curLen = 0; }
+    cur.push({ name: f.name, b64 });
+    curLen += b64.length;
+  }
+  if (cur.length) batches.push(cur);
+
+  let got = [], errs = [];
+  for (let bi = 0; bi < batches.length; bi++) {
+    st.textContent = `RPT 분석 중… (${bi + 1}/${batches.length})`;
+    try {
+      const res = await fetch('api/report-parse', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ files: batches[bi] })
+      });
+      const j = await res.json();
+      if (!j.ok) { errs.push(j.error || 'RPT를 읽지 못했어요.'); continue; }
+      got = got.concat(j.samples || []);
+      if (j.errors && j.errors.length) errs = errs.concat(j.errors);
+    } catch (e) { errs.push('RPT 분석 중 오류: ' + e.message); }
+  }
+  input.value = '';
+
+  if (!got.length) {
+    st.className = 'status-line err';
+    st.textContent = errs.join(' / ') || 'RPT에서 결과를 읽지 못했어요.';
+    return;
+  }
+
+  // 이미 있는 시료와 겹치면(같은 시료번호+S/N) 새 값으로 교체
+  const keyOf = s => (s.sample_no || '') + '|' + (s.serial_no || '') + '|' + (s.file || '');
+  const map = new Map();
+  R_SAMPLES.forEach(s => map.set(keyOf(s), s));
+  got.forEach(g => {
+    map.set(keyOf(g), {
+      sample_no: g.sample_no || '', serial_no: g.serial_no || '', model: g.model || '',
+      nuclide: g.nuclide || 'Am-241', taken_on: g.taken_on || '', place: '',
+      activity_bq: g.activity_bq, activity_unc_bq: g.activity_unc_bq, nuclide_mda_bq: g.nuclide_mda_bq,
+      mda_text: g.mda_text || '', activity_text: g.activity_text || '', uncertainty_text: g.uncertainty_text || '',
+      verdict: g.verdict || '', started_date: g.started_date || '', started_dt: g.started_dt || '',
+      ended_date: g.ended_date || '', ended_dt: g.ended_dt || '', file: g.file || ''
+    });
+  });
+  R_SAMPLES = Array.from(map.values()).sort((a, b) => (a.sample_no || '').localeCompare(b.sample_no || '') || (a.file || '').localeCompare(b.file || ''));
+
+  // 접수번호가 비어 있으면 RPT에서 찾은 접수번호로 채우고, 측정현황에 있으면 불러온다.
+  if (!rv('r-cert')) {
+    const cert = (got.find(g => g.cert_no) || {}).cert_no;
+    if (cert) {
+      rs('r-cert', cert);
+      const row = (DATA.rows || []).find(r => r.cert_no === cert);
+      if (row) {
+        rs('r-cert-pick', cert);
+        applyCertPick();
+      }
+    }
+  }
+  // 비어 있는 샘플링일은 접수건의 샘플링일로
+  const certNow = rv('r-cert');
+  const rowNow = (DATA.rows || []).find(r => r.cert_no === certNow);
+  if (rowNow && rowNow.sampling_date) {
+    R_SAMPLES.forEach(s => { if (!s.taken_on) s.taken_on = rowNow.sampling_date; });
+  }
+
+  st.className = 'status-line ok';
+  st.textContent = `RPT ${files.length}개 → 시료 ${R_SAMPLES.length}개를 읽었어요.` + (errs.length ? ` (일부 실패: ${errs.join(' / ')})` : '');
+  renderSamples();
+  recalcPeriod(true);
+  updateReportSummary();
+}
+
+function fmtMeasure(s) {
+  if (!s.started_dt) return '-';
+  const a = s.started_dt.slice(5, 16);
+  const b = s.ended_dt ? s.ended_dt.slice(11, 16) : '';
+  return b ? `${a}~${b}` : a;
+}
+
+function sampleVerdict(s) {
+  const a = Number(s.activity_bq);
+  return (!isNaN(a) && a >= 200) ? '검출' : '불검출';
+}
+
+function renderSamples() {
+  const tbody = document.getElementById('rpt-tbody');
+  const empty = document.getElementById('rpt-empty');
+  const wrap = document.getElementById('rpt-table-wrap');
+  if (!R_SAMPLES.length) {
+    tbody.innerHTML = '';
+    empty.classList.remove('hidden');
+    wrap.classList.add('hidden');
+    document.getElementById('rpt-summary').innerHTML = '';
+    return;
+  }
+  empty.classList.add('hidden');
+  wrap.classList.remove('hidden');
+  tbody.innerHTML = R_SAMPLES.map((s, i) => {
+    const v = sampleVerdict(s);
+    const actText = v === '검출' ? (s.activity_text || String(s.activity_bq)) : '불검출';
+    const uncText = v === '검출' ? (s.uncertainty_text || '-') : '-';
+    return `<tr>
+      <td class="mono">${i + 1}</td>
+      <td><input type="text" value="${escapeHtml(s.sample_no)}" oninput="updSample(${i},'sample_no',this.value)"></td>
+      <td><input type="text" value="${escapeHtml(s.serial_no)}" oninput="updSample(${i},'serial_no',this.value)"></td>
+      <td><input type="text" value="${escapeHtml(s.model)}" placeholder="-" oninput="updSample(${i},'model',this.value)"></td>
+      <td><input type="text" value="${escapeHtml(s.nuclide)}" oninput="updSample(${i},'nuclide',this.value)"></td>
+      <td><input type="date" value="${escapeHtml(s.taken_on)}" oninput="updSample(${i},'taken_on',this.value)"></td>
+      <td><input type="text" value="${escapeHtml(s.place)}" placeholder="예: 동공장 D동 압연기라인 좌측" oninput="updSample(${i},'place',this.value)" style="min-width:190px;"></td>
+      <td class="num mono">${escapeHtml(actText)}</td>
+      <td class="num mono">${escapeHtml(uncText)}</td>
+      <td class="act"><input type="text" class="mono" value="${escapeHtml(s.mda_text)}" oninput="updSample(${i},'mda_text',this.value)" style="text-align:right; min-width:64px;"></td>
+      <td><span class="pill ${v === '검출' ? 'pill-detect' : 'pill-ok'}">${v}</span></td>
+      <td class="mono" style="font-size:11.5px; color:var(--muted);">${fmtMeasure(s)}</td>
+      <td><button class="btn btn-sm btn-danger" title="이 시료 빼기" onclick="removeSample(${i})">✕</button></td>
+    </tr>`;
+  }).join('');
+
+  if (R_SAMPLES.length > REPORT_MAX) {
+    document.getElementById('rpt-status').className = 'status-line err';
+    document.getElementById('rpt-status').textContent = `시료가 ${R_SAMPLES.length}개예요. 이 화면에서는 ${REPORT_MAX}개까지 바로 만들 수 있어요 (그 이상은 채팅으로 요청).`;
+  }
+  updateReportSummary();
+}
+
+function updSample(i, key, val) {
+  if (!R_SAMPLES[i]) return;
+  if (key === 'mda_text') {
+    R_SAMPLES[i].mda_text = val;
+    const num = parseFloat(String(val).replace(/,/g, ''));
+    if (!isNaN(num)) R_SAMPLES[i].nuclide_mda_bq = num;
+  } else {
+    R_SAMPLES[i][key] = val;
+  }
+  updateReportSummary();
+}
+
+function removeSample(i) {
+  R_SAMPLES.splice(i, 1);
+  renderSamples();
+  recalcPeriod(true);
+}
+
+function dstr(d) {
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+function computeGammaRange() {
+  let start = '', end = '';
+  R_SAMPLES.forEach(s => {
+    const a = s.started_date || (s.started_dt || '').slice(0, 10);
+    const b = s.ended_date || (s.ended_dt || '').slice(0, 10) || a;
+    if (a && (!start || a < start)) start = a;
+    if (b && (!end || b > end)) end = b;
+  });
+  return { start, end };
+}
+
+function computeAutoPeriod() {
+  const g = computeGammaRange();
+  const notes = [];
+  let start = g.start, end = g.end;
+  if (g.start) notes.push(`감마 RPT ${R_SAMPLES.length}시료 측정일: ${g.start} ~ ${g.end}`);
+  const lbn = parseInt(rv('lb-count') || '0', 10);
+  const lbs = rv('lb-start');
+  if (lbn > 0 && lbs) {
+    const s = new Date(lbs);
+    if (!isNaN(s.getTime())) {
+      const e = new Date(s.getTime() + lbn * 3600 * 1000);
+      const sd = dstr(s), ed = dstr(e);
+      const hm = x => String(x.getHours()).padStart(2, '0') + ':' + String(x.getMinutes()).padStart(2, '0');
+      notes.push(`LB ${lbn}시료(1개당 1시간): ${sd} ${hm(s)} ~ ${ed} ${hm(e)}`);
+      if (!start || sd < start) start = sd;
+      if (!end || ed > end) end = ed;
+    }
+  } else if (lbn > 0 && !lbs) {
+    notes.push('LB 시료 수가 있는데 LB 측정 시작 일시가 비어 있어요.');
+  }
+  return { start, end, notes };
+}
+
+function recalcPeriod(forceAuto) {
+  if (forceAuto) R_PERIOD_AUTO = true;
+  const auto = computeAutoPeriod();
+  const note = document.getElementById('r-period-note');
+  const mode = document.getElementById('r-period-mode');
+  if (note) note.innerHTML = auto.notes.length ? auto.notes.map(escapeHtml).join('<br>') : 'RPT를 올리면 자동으로 계산돼요.';
+  if (R_PERIOD_AUTO) {
+    if (auto.start) rs('r-start', auto.start);
+    if (auto.end) rs('r-end', auto.end);
+  }
+  if (mode) {
+    if (R_PERIOD_AUTO) { mode.className = 'status-line'; mode.textContent = auto.start ? '자동 계산된 기간이에요. 필요하면 직접 고쳐도 돼요.' : ''; }
+    else { mode.className = 'status-line'; mode.textContent = '수동으로 고친 기간을 쓰고 있어요. (자동 계산으로 되돌리기 버튼으로 초기화)'; }
+  }
+  updateReportSummary();
+}
+
+function onPeriodInput() { recalcPeriod(R_PERIOD_AUTO); }
+function onPeriodManual() { R_PERIOD_AUTO = false; recalcPeriod(false); }
+
+function collectMeta() {
+  return {
+    cert_no: rv('r-cert'), cert_date: rv('r-cert-date'),
+    test_start: rv('r-start'), test_end: rv('r-end'), issue_date: rv('r-issue'),
+    org: rv('r-org'), address: rv('r-address'), sample_name: rv('r-sample-name'),
+    staff: rv('r-staff'), tech_lead: rv('r-tech'), standard: rv('r-standard'),
+    equipment: rv('r-equipment'), prep: rv('r-prep'), sample_form: rv('r-form'),
+    purpose: rv('r-purpose'), geometry: rv('r-geom'), unit: rv('r-unit')
+  };
+}
+
+function collectSamples() {
+  return R_SAMPLES.map(s => ({
+    sample_no: s.sample_no, serial_no: s.serial_no, model: s.model, nuclide: s.nuclide,
+    taken_on: s.taken_on, place: s.place,
+    activity_bq: s.activity_bq, activity_unc_bq: s.activity_unc_bq,
+    nuclide_mda_bq: s.nuclide_mda_bq, started_date: s.started_date
+  }));
+}
+
+function fmtKr(d) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d || '')) return d || '?';
+  const [y, m, dd] = d.split('-').map(Number);
+  return `${y}. ${m}. ${dd}.`;
+}
+
+function updateReportSummary() {
+  const el = document.getElementById('r-final-summary');
+  const sum = document.getElementById('rpt-summary');
+  if (!el) return;
+  const meta = collectMeta();
+  const n = R_SAMPLES.length;
+  const detected = R_SAMPLES.filter(s => sampleVerdict(s) === '검출').length;
+  const missingPlace = R_SAMPLES.filter(s => !(s.place || '').trim()).length;
+  const mdav = R_SAMPLES.map(s => (s.mda_text || '').trim()).filter(Boolean);
+
+  if (sum) {
+    if (!n) sum.innerHTML = '';
+    else {
+      sum.innerHTML = `<span class="pill pill-reg">시료 ${n}개</span>`
+        + `<span class="pill ${detected ? 'pill-detect' : 'pill-ok'}">${detected ? `검출 ${detected}개` : '모두 불검출'}</span>`
+        + (mdav.length ? `<span class="pill pill-reg">MDA ${escapeHtml(mdav[0])}~${escapeHtml(mdav[mdav.length - 1])} Bq</span>` : '')
+        + (n > REPORT_MAX ? `<span class="pill pill-detect">최대 ${REPORT_MAX}개까지</span>` : '');
+    }
+  }
+
+  if (!n && !meta.cert_no) {
+    el.textContent = '아직 준비된 내용이 없어요. 위 1~3단계를 마쳐 주세요.';
+    return;
+  }
+  const bits = [];
+  bits.push(meta.cert_no || '접수번호 없음');
+  bits.push(meta.org || '의뢰기관 없음');
+  bits.push(`시료 ${n}개`);
+  bits.push(`시험기간 ${fmtKr(meta.test_start)} ~ ${fmtKr(meta.test_end)}`);
+  bits.push(detected ? `검출 ${detected}개` : '모두 불검출');
+  let html = `<b>${escapeHtml(bits.join(' · '))}</b>`;
+  const warn = [];
+  if (!meta.address) warn.push('주소가 비어 있어요.');
+  if (!meta.cert_date) warn.push('접수일자가 비어 있어요.');
+  if (!meta.issue_date) warn.push('발행일이 비어 있어요.');
+  if (!meta.test_start || !meta.test_end) warn.push('시험기간이 비어 있어요.');
+  if (missingPlace) warn.push(`채취장소 ${missingPlace}곳이 비어 있어요(빈 곳은 "-"로 들어가요).`);
+  if (n === 0) warn.push('RPT 파일을 올려 주세요.');
+  if (n > REPORT_MAX) warn.push(`시료가 ${REPORT_MAX}개를 넘어요.`);
+  if (warn.length) html += `<br><span style="color:var(--warn); font-weight:600;">${escapeHtml(warn.join(' '))}</span>`;
+  el.innerHTML = html;
+}
+
+function setActionStatus(text, cls) {
+  const el = document.getElementById('r-actions-status');
+  if (!el) return;
+  el.className = 'status-line' + (cls ? ' ' + cls : '');
+  el.textContent = text || '';
+}
+
+function validateReport() {
+  const meta = collectMeta();
+  const samples = collectSamples();
+  if (!meta.cert_no) return '① 접수번호를 넣어 주세요.';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(meta.cert_date || '')) return '① 접수일자를 넣어 주세요.';
+  if (!meta.org) return '① 의뢰기관을 넣어 주세요.';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(meta.test_start || '') || !/^\d{4}-\d{2}-\d{2}$/.test(meta.test_end || '')) return '③ 시험기간 시작일·종료일을 넣어 주세요.';
+  if (meta.test_end < meta.test_start) return '③ 시험기간 종료일이 시작일보다 빠릅니다.';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(meta.issue_date || '')) return '① 성적서 발행일을 넣어 주세요.';
+  if (!samples.length) return '② RPT 파일을 올려 시료를 채워 주세요.';
+  if (samples.length > REPORT_MAX) return `시료가 ${REPORT_MAX}개를 넘어 이 화면에서는 만들 수 없어요. 채팅으로 요청해 주세요.`;
+  for (let i = 0; i < samples.length; i++) {
+    if (!samples[i].taken_on) return `${i + 1}번 시료의 샘플링일자를 넣어 주세요.`;
+    if (isNaN(parseFloat(samples[i].nuclide_mda_bq))) return `${i + 1}번 시료의 MDA 값이 올바르지 않아요.`;
+  }
+  return '';
+}
+
+async function fetchReportFile(job, ext, certNo) {
+  let b64 = '', part = 0, parts = 1, name = '', mime = ext === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  while (part < parts) {
+    const res = await fetch(`api/report-file?id=${encodeURIComponent(job)}&ext=${ext}&part=${part}&cert_no=${encodeURIComponent(certNo || '')}`);
+    const j = await res.json();
+    if (!j.ok) throw new Error(j.error || '파일을 받지 못했어요. 다시 만들어 주세요.');
+    parts = j.parts;
+    b64 += j.b64;
+    if (j.filename) name = j.filename;
+    if (j.mime) mime = j.mime;
+    part++;
+    if (ext === 'xlsx' && parts > 1) setActionStatus(`엑셀 받는 중… (${part}/${parts})`);
+  }
+  return { dataUrl: `data:${mime};base64,${b64}`, filename: name || `시험성적서.${ext}` };
+}
+
+async function downloadReport(ext) {
+  if (R_BUSY) return;
+  if (IS_STANDALONE) { setActionStatus('성적서 파일 생성은 미니앱의 ③ 성적서 작성·출력 화면에서 할 수 있어요.', 'err'); return; }
+  const msg = validateReport();
+  if (msg) { setActionStatus(msg, 'err'); return; }
+  const meta = collectMeta();
+  const samples = collectSamples();
+  const payload = { meta, samples };
+  const sig = JSON.stringify(payload);
+  const certNo = meta.cert_no;
+  R_BUSY = true;
+  document.getElementById('btn-xlsx').disabled = true;
+  document.getElementById('btn-pdf').disabled = true;
+  try {
+    let job = '';
+    if (R_BUILD_CACHE.sig === sig && R_BUILD_CACHE.job) job = R_BUILD_CACHE.job;
+    if (!job) {
+      setActionStatus('성적서 엑셀 만드는 중…');
+      const res = await fetch('api/report-build', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: sig
+      });
+      const j = await res.json();
+      if (!j.ok) throw new Error(j.error || '성적서를 만들지 못했어요.');
+      job = j.job;
+      R_BUILD_CACHE = { sig, job, cert: certNo };
+    }
+    if (ext === 'xlsx') {
+      setActionStatus('엑셀 파일 내려받는 중…');
+      const f = await fetchReportFile(job, 'xlsx', certNo);
+      triggerDataUrlDownload(f.dataUrl, f.filename);
+      setActionStatus(`✅ ${f.filename} 을(를) 내려받았어요. (원본 양식 그대로 · 차트·서명·직인·QR 포함)`, 'ok');
+    } else {
+      setActionStatus('PDF 변환 중… 몇 초 걸려요.');
+      const rp = await fetch('api/report-pdf', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ job, cert_no: certNo })
+      });
+      const jp = await rp.json();
+      if (!jp.ok) throw new Error(jp.error || 'PDF로 바꾸지 못했어요. 채팅으로 받기를 눌러 주세요.');
+      setActionStatus('PDF 파일 내려받는 중…');
+      const f = await fetchReportFile(job, 'pdf', certNo);
+      triggerDataUrlDownload(f.dataUrl, f.filename);
+      setActionStatus(`✅ ${f.filename} (${Math.round(jp.size / 1024)}KB · A4 2쪽) 을(를) 내려받았어요.`, 'ok');
+    }
+  } catch (e) {
+    setActionStatus(e.message || '다운로드하지 못했어요. "채팅으로 받기"를 눌러 주세요.', 'err');
+  } finally {
+    R_BUSY = false;
+    document.getElementById('btn-xlsx').disabled = false;
+    document.getElementById('btn-pdf').disabled = false;
+  }
+}
+
+/* ============ 시작 ============ */
+if (IS_STANDALONE) {
+  const sn = document.getElementById('standalone-note'); if (sn) sn.classList.remove('hidden');
+  const be = document.getElementById('btn-status-excel'); if (be) be.textContent = '📥 측정현황 CSV';
+}
+initReportDefaults();
+renderAll();
+recalcPeriod(true);
+(function restoreTab() {
+  let t = '';
+  try { t = sessionStorage.getItem('lab_settlement_tab') || ''; } catch (e) {}
+  if (t && document.getElementById('tab-' + t) && t !== 'report') switchTab(t, null);
+  else switchTab('status', null);
+})();
+</script>
+</body>
+</html>
